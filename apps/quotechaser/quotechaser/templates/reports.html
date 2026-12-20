@@ -1,0 +1,66 @@
+{% extends "app.html" %}
+{% from "_macros.html" import locked with context %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Reports</h1><p>How your quotes are converting, month by month.</p></div>
+  <div class="row">
+    <nav class="segmented"><a href="/reports?months=6" class="{{ 'active' if months == 6 }}">6 months</a><a href="/reports?months=12" class="{{ 'active' if months == 12 }}">12 months</a></nav>
+    {% if access.has("advanced_reports") %}<a class="btn btn-secondary" href="/reports/quotes.csv">{{ icon("download") }}Export CSV</a>{% endif %}
+  </div>
+</div>
+
+<div class="grid grid-4 mb">
+  <div class="card kpi"><span class="k-label">Quotes sent</span><span class="k-value">{{ k.sent }}</span><span class="k-sub">all time, excluding drafts</span></div>
+  <div class="card kpi highlight"><span class="k-label">Acceptance rate</span><span class="k-value">{{ k.acceptance_rate ~ "%" if k.acceptance_rate is not none else "–" }}</span><span class="k-sub">accepted ÷ sent{% if k.win_rate is not none %} · {{ k.win_rate }}% of decided quotes{% endif %}</span></div>
+  <div class="card kpi"><span class="k-label">Accepted value</span><span class="k-value">{{ k.accepted_value|money(false) }}</span><span class="k-sub">{{ k.accepted }} quotes won</span></div>
+  <div class="card kpi"><span class="k-label">Outstanding value</span><span class="k-value">{{ k.outstanding_value|money(false) }}</span><span class="k-sub">{{ k.outstanding }} still waiting</span></div>
+</div>
+
+<div class="grid report-grid mb">
+  <div class="card"><div class="card-head spread"><h2>Monthly performance</h2>
+    <div class="legend"><span><i style="background:#c9d6f2"></i>Sent</span><span><i style="background:#0f9f63"></i>Accepted</span><span><i style="background:#f3b4ad"></i>Lost</span></div></div>
+    <div class="card-body chart">{{ count_chart }}</div></div>
+  <div class="card"><div class="card-head"><h2>Where quotes ended up</h2></div>
+    <div class="card-body ring-wrap"><div class="ring chart">{{ ring }}<div class="ring-label"><strong>{{ k.total - k.drafts }}</strong><span class="tiny muted">quotes</span></div></div>
+      <ul class="ring-legend">
+        <li><i style="background:#0f9f63"></i>Accepted <strong>{{ k.accepted }}</strong></li>
+        <li><i style="background:#2563eb"></i>Outstanding <strong>{{ k.outstanding }}</strong></li>
+        <li><i style="background:#d92d20"></i>Rejected <strong>{{ k.rejected }}</strong></li>
+        <li><i style="background:#f79009"></i>Expired <strong>{{ k.expired }}</strong></li>
+      </ul></div></div>
+</div>
+
+<div class="grid grid-2 mb">
+  <div class="card"><div class="card-head spread"><h2>Won vs lost value</h2><div class="legend"><span><i style="background:#0f9f63"></i>Won</span><span><i style="background:#f3b4ad"></i>Lost</span></div></div>
+    <div class="card-body chart">{{ value_chart }}</div></div>
+  <div class="card"><div class="card-head"><h2>Lost opportunities</h2></div>
+    <div class="card-body">
+      <div class="big-amount lost">{{ k.lost_value|money(false) }}</div>
+      <p class="muted">{{ k.lost }} quote{{ "s" if k.lost != 1 }} rejected or expired: {{ k.rejected }} rejected ({{ k.rejected_value|money(false) }}) and {{ k.expired }} expired ({{ k.expired_value|money(false) }}).</p>
+      <p class="small muted">Expired quotes are the ones a timely follow-up can save. Keep an eye on your <a href="/followups?tab=overdue">overdue follow-ups</a>.</p>
+    </div></div>
+</div>
+
+<div class="card mb"><div class="card-head"><h2>Month by month</h2></div>
+  <div class="table-wrap"><table class="table stack-sm">
+    <thead><tr><th>Month</th><th class="right">Created</th><th class="right">Sent</th><th class="right">Accepted</th><th class="right">Lost</th><th class="right">Won value</th><th class="right">Win rate</th></tr></thead>
+    <tbody>{% for m in series|reverse %}<tr>
+      <td class="title-cell"><strong>{{ m.month }}</strong></td><td data-label="Created" class="right num">{{ m.created }}</td><td data-label="Sent" class="right num">{{ m.sent }}</td>
+      <td data-label="Accepted" class="right num">{{ m.accepted }}</td><td data-label="Lost" class="right num">{{ m.lost }}</td>
+      <td data-label="Won value" class="right num nowrap">{{ m.accepted_value|money(false) }}</td><td data-label="Win rate" class="right num">{{ m.win_rate ~ "%" if m.win_rate is not none else "–" }}</td>
+    </tr>{% endfor %}</tbody></table></div></div>
+
+<h2 class="mt">Advanced reporting</h2>
+{% if adv %}
+<div class="grid grid-3">
+  <div class="card kpi"><span class="k-label">Average time to a yes</span><span class="k-value">{{ adv.avg_days_to_accept ~ " days" if adv.avg_days_to_accept is not none else "–" }}</span><span class="k-sub">from sending to accepted</span></div>
+  <div class="card kpi"><span class="k-label">Won after a follow-up</span><span class="k-value">{{ adv.won_after_followup }} of {{ adv.won_total }}</span><span class="k-sub">accepted quotes you'd chased</span></div>
+  <div class="card kpi"><span class="k-label">Average quote</span><span class="k-value">{{ k.avg_value|money(false) }}</span><span class="k-sub">across {{ k.total }} quotes</span></div>
+</div>
+<div class="card mt"><div class="card-head"><h2>Top customers by value won</h2></div>
+  {% if adv.top_customers %}<div class="table-wrap"><table class="table"><tbody>
+  {% for c in adv.top_customers %}<tr class="clickable" data-href="/customers/{{ c.id }}"><td><a href="/customers/{{ c.id }}"><strong>{{ c.name }}</strong></a></td><td class="right muted">{{ c.count }} won</td><td class="right num"><strong>{{ c.value|money(false) }}</strong></td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="card-body muted">No accepted quotes yet.</div>{% endif %}</div>
+{% else %}{{ locked("advanced_reports") }}{% endif %}
+{% endblock %}

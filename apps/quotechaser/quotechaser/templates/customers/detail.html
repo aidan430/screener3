@@ -1,0 +1,43 @@
+{% extends "app.html" %}
+{% from "_macros.html" import csrf_input, status_badge, initials with context %}
+{% block title %}{{ customer.name }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="/customers">Customers</a> / {{ customer.name }}</div>
+<div class="page-head">
+  <div class="row"><span class="avatar avatar-lg">{{ initials(customer.name) }}</span><div><h1>{{ customer.name }}</h1><p>{{ customer.company or "Customer since " ~ (customer.created_at|date) }}</p></div></div>
+  {% if access.can_write %}<div class="row">
+    <a class="btn btn-primary" href="/quotes/new?customer_id={{ customer.id }}">{{ icon("plus") }}New quote</a>
+    <a class="btn btn-secondary" href="/customers/{{ customer.id }}/edit">{{ icon("edit") }}Edit</a>
+    <form method="post" action="/customers/{{ customer.id }}/delete" data-confirm="Delete {{ customer.name }}?">{{ csrf_input() }}<button class="btn btn-danger" type="submit" aria-label="Delete customer">{{ icon("trash") }}</button></form>
+  </div>{% endif %}
+</div>
+<div class="grid grid-4 mb">
+  <div class="card kpi"><span class="k-label">Quotes</span><span class="k-value">{{ totals.count }}</span></div>
+  <div class="card kpi"><span class="k-label">Total quote value</span><span class="k-value">{{ totals.value|money(false) }}</span></div>
+  <div class="card kpi"><span class="k-label">Won</span><span class="k-value">{{ totals.won|money(false) }}</span></div>
+  <div class="card kpi"><span class="k-label">Waiting on them</span><span class="k-value">{{ totals.open|money(false) }}</span></div>
+</div>
+<div class="grid detail-grid">
+  <div class="card">
+    <div class="card-head"><h2>Previous quotes</h2></div>
+    {% if quotes %}
+    <div class="table-wrap"><table class="table stack-sm">
+      <thead><tr><th>Quote</th><th>Status</th><th class="right">Amount</th><th>Created</th></tr></thead><tbody>
+      {% for q in quotes %}<tr class="clickable" data-href="/quotes/{{ q.id }}">
+        <td class="title-cell"><a href="/quotes/{{ q.id }}">{{ q.title }}</a><div class="sub">{{ q.number }}</div></td>
+        <td data-label="Status">{{ status_badge(q.status) }}</td><td data-label="Amount" class="right num nowrap">{{ q.amount_cents|money }}</td>
+        <td data-label="Created" class="nowrap">{{ q.created_on|date }}</td></tr>{% endfor %}
+      </tbody></table></div>
+    {% else %}<div class="card-body muted">No quotes for {{ customer.name }} yet.</div>{% endif %}
+  </div>
+  <div class="stack">
+    <div class="card card-pad"><h3>Contact</h3>
+      <dl class="dl dl-tight">
+        <dt>Phone</dt><dd>{% if customer.phone %}<a href="tel:{{ customer.phone }}">{{ customer.phone }}</a>{% else %}<span class="faint">None</span>{% endif %}</dd>
+        <dt>Email</dt><dd>{% if customer.email %}<a href="mailto:{{ customer.email }}">{{ customer.email }}</a>{% else %}<span class="faint">None</span>{% endif %}</dd>
+        {% if customer.company %}<dt>Company</dt><dd>{{ customer.company }}</dd>{% endif %}
+      </dl></div>
+    <div class="card card-pad"><h3>Notes</h3>{% if customer.notes %}<div class="prewrap">{{ customer.notes }}</div>{% else %}<p class="muted small">No notes yet. {% if access.can_write %}<a href="/customers/{{ customer.id }}/edit">Add a note</a>{% endif %}</p>{% endif %}</div>
+  </div>
+</div>
+{% endblock %}

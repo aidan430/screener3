@@ -1,0 +1,25 @@
+{% extends "auth/_layout.html" %}
+{% from "_macros.html" import csrf_input, field, submit with context %}
+{% block title %}Log in{% endblock %}
+{% block nav %}<span class="muted small">New here?</span> <a class="btn btn-primary btn-sm" href="/register">Start free trial</a>{% endblock %}
+{% block card %}
+<h1>Welcome back</h1>
+<p class="muted">Log in to see which quotes need a nudge today.</p>
+{% if error %}<div class="alert alert-error mb" role="alert">{{ error }}</div>{% endif %}
+<form method="post" action="/login" class="stack">
+  {{ csrf_input() }}
+  <input type="hidden" name="next" value="{{ form.next or '' }}">
+  {{ field("email", "Email", form.email, type="email", required=True, attrs='autocomplete="email" autofocus') }}
+  <div class="field">
+    <div class="spread"><label for="password">Password</label><a class="small" href="/forgot">Forgot password?</a></div>
+    <input class="input" id="password" name="password" type="password" required autocomplete="current-password">
+  </div>
+  {{ submit("Log in", "btn-primary btn-block btn-lg") }}
+</form>
+{% if settings.demo_enabled %}
+<div class="demo-box" id="demo">
+  <strong>Just looking?</strong> Explore a demo business filled with sample quotes. It's kept apart from real accounts.
+  <form method="post" action="/demo" style="margin-top:10px">{{ csrf_input() }}{{ submit("Open the demo", "btn-secondary btn-sm") }}</form>
+</div>
+{% endif %}
+{% endblock %}

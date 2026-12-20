@@ -1,0 +1,18 @@
+{% extends "auth/_layout.html" %}
+{% from "_macros.html" import csrf_input, field, submit with context %}
+{% block title %}Start your free trial{% endblock %}
+{% block nav %}<span class="muted small">Have an account?</span> <a class="btn btn-secondary btn-sm" href="/login">Log in</a>{% endblock %}
+{% block card %}
+<h1>Start your free trial</h1>
+<p class="muted">{{ settings.trial_days }} days free with every Professional feature. No card needed.</p>
+<form method="post" action="/register" class="stack" novalidate>
+  {{ csrf_input() }}
+  <input type="hidden" name="plan" value="{{ form.plan or '' }}">
+  {{ field("business_name", "Business name", form.business_name, errors.business_name, required=True, attrs='autocomplete="organization" maxlength="120" placeholder="e.g. Mthembu Plumbing"') }}
+  {{ field("name", "Your name", form.name, errors.name, required=True, attrs='autocomplete="name" maxlength="80"') }}
+  {{ field("email", "Email", form.email, errors.email, type="email", required=True, attrs='autocomplete="email" maxlength="200"') }}
+  {{ field("password", "Password", "", errors.password, type="password", required=True, hint="At least 8 characters.", attrs='autocomplete="new-password" minlength="8"') }}
+  {{ submit("Create my account", "btn-primary btn-block btn-lg") }}
+</form>
+<p class="auth-alt">By creating an account you agree to keep your customers' details safe and only contact people who asked for a quote.</p>
+{% endblock %}

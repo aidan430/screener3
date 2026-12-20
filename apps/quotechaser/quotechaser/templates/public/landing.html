@@ -1,0 +1,55 @@
+{% extends "public.html" %}
+{% block title %}Win more of the jobs you quote for{% endblock %}
+{% block main %}
+<section class="hero">
+  <div>
+    <span class="eyebrow">{{ icon("zap") }}For plumbers, electricians, mechanics, cleaners and builders</span>
+    <h1>Stop losing jobs to <em>quotes nobody chased.</em></h1>
+    <p class="lead">QuoteChaser keeps every quote you send in one place, reminds you to follow up after 2 and 5 days, and opens WhatsApp with the message already written. You just press send.</p>
+    <div class="row"><a class="btn btn-primary btn-lg" href="/register">Start your free trial {{ icon("arrow") }}</a>
+      {% if settings.demo_enabled %}<a class="btn btn-secondary btn-lg" href="/login#demo">See the demo</a>{% endif %}</div>
+    <div class="trust"><span>{{ icon("check") }}{{ settings.trial_days }} days free</span><span>{{ icon("check") }}No card needed</span><span>{{ icon("check") }}Works on your phone</span></div>
+  </div>
+  <div class="hero-card" aria-label="Example of the follow-ups screen">
+    <div class="spread" style="margin-bottom:12px"><strong>Follow up today</strong><span class="badge st-today">3 due</span></div>
+    <div class="mini-row"><span class="avatar">TN</span><div class="grow"><strong>Geyser replacement</strong><div class="small muted">Sent 2 days ago · R8,450.00</div></div><span class="btn btn-wa btn-sm">{{ icon("whatsapp") }}Nudge</span></div>
+    <div class="mini-row"><span class="avatar">KP</span><div class="grow"><strong>DB board upgrade</strong><div class="small muted">Sent 5 days ago · R12,900.00</div></div><span class="btn btn-wa btn-sm">{{ icon("whatsapp") }}Nudge</span></div>
+    <div class="mini-row"><span class="avatar">LM</span><div class="grow"><strong>Office deep clean</strong><div class="small muted">Accepted · R4,200.00</div></div><span class="badge st-accepted">Won</span></div>
+    <p class="tiny faint" style="margin:8px 0 0">Illustration with sample data</p>
+  </div>
+</section>
+
+<section class="section section-alt" id="features">
+  <h2 class="big">Everything you need to turn quotes into jobs</h2>
+  <p class="sub-lead">Simple enough to run from your bakkie between jobs. No training needed.</p>
+  <div class="grid grid-3">
+    <div class="card feature"><div class="f-icon">{{ icon("bell") }}</div><h3>Reminders that don't forget</h3><p>Every quote you send gets a reminder after 2 days and again after 5. Change the timing or add your own dates.</p></div>
+    <div class="card feature"><div class="f-icon">{{ icon("whatsapp") }}</div><h3>One-tap WhatsApp follow-ups</h3><p>Open WhatsApp with a friendly, ready-written message to the right customer. You stay in control of what gets sent.</p></div>
+    <div class="card feature"><div class="f-icon">{{ icon("grid") }}</div><h3>See where your money is</h3><p>Know at a glance how much is waiting on customers, what you've won this month and which quotes need you today.</p></div>
+    <div class="card feature"><div class="f-icon">{{ icon("file") }}</div><h3>All your quotes in one place</h3><p>Draft, sent, viewed, accepted, rejected or expired. Search and filter in seconds instead of digging through messages.</p></div>
+    <div class="card feature"><div class="f-icon">{{ icon("users") }}</div><h3>A customer list that builds itself</h3><p>Every customer you quote is saved with their history, total value and your notes, ready for the next job.</p></div>
+    <div class="card feature"><div class="f-icon">{{ icon("chart") }}</div><h3>Reports that show what works</h3><p>Track your acceptance rate, lost opportunities and month-by-month performance with clear charts.</p></div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <h2 class="big">How it works</h2>
+  <p class="sub-lead">Three steps, about two minutes per quote.</p>
+  <div class="grid grid-3 steps">
+    <div class="step"><h3>Add the quote</h3><p class="muted">Customer, job, amount and expiry date. Mark it sent when it goes out.</p></div>
+    <div class="step"><h3>Get reminded</h3><p class="muted">QuoteChaser lists who to follow up today and flags anything overdue.</p></div>
+    <div class="step"><h3>Nudge and win</h3><p class="muted">Tap WhatsApp, send the message, then mark the quote accepted when they say yes.</p></div>
+  </div>
+</section>
+
+<section class="section section-alt" id="pricing">
+  <h2 class="big">Simple monthly pricing</h2>
+  <p class="sub-lead">Win one extra job a month and QuoteChaser has paid for itself.</p>
+  {% include "public/_plans.html" %}
+</section>
+
+<section class="section">
+  <div class="cta-band"><div><h2>Your next job is in a quote you already sent.</h2><p>Start following up properly today. It takes two minutes to set up.</p></div>
+    <a class="btn btn-primary btn-lg" href="/register">Start your free trial {{ icon("arrow") }}</a></div>
+</section>
+{% endblock %}

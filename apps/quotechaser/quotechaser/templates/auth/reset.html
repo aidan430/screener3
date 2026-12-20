@@ -1,0 +1,20 @@
+{% extends "auth/_layout.html" %}
+{% from "_macros.html" import csrf_input, field, submit with context %}
+{% block title %}{{ "Join your team" if invite else "Choose a new password" }}{% endblock %}
+{% block card %}
+{% if not ok %}
+<h1>This link has expired</h1>
+<p class="muted">{% if invite %}Ask the account owner to send you a new invite.{% else %}Reset links work once, for one hour.{% endif %}</p>
+{% if not invite %}<a class="btn btn-primary" href="/forgot">Get a new link</a>{% endif %}
+{% else %}
+<h1>{% if invite %}Join {{ invite_business.name if invite_business else "your team" }}{% else %}Choose a new password{% endif %}</h1>
+<p class="muted">{% if invite %}Hi {{ invitee.name }}, set a password to start using QuoteChaser.{% else %}You'll be logged in straight after.{% endif %}</p>
+{% if error %}<div class="alert alert-error mb">{{ error }}</div>{% endif %}
+<form method="post" class="stack">
+  {{ csrf_input() }}
+  {{ field("password", "New password", "", type="password", required=True, hint="At least 8 characters.", attrs='autocomplete="new-password" minlength="8"') }}
+  {{ field("confirm", "Repeat the password", "", type="password", required=True, attrs='autocomplete="new-password"') }}
+  {{ submit("Save password", "btn-primary btn-block btn-lg") }}
+</form>
+{% endif %}
+{% endblock %}

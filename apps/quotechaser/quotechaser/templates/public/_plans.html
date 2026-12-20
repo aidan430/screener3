@@ -1,0 +1,15 @@
+{# Pricing cards. Set `plan_cta` to "public" (sign-up links) before including. #}
+<div class="pricing">
+  {% for key in ["starter", "professional", "business"] %}{% set p = PLANS[key] %}
+  <div class="card price-card {{ 'featured' if key == 'professional' }}">
+    {% if key == "professional" %}<span class="tag">Most popular</span>{% endif %}
+    <div><h3>{{ p.name }}</h3>
+      <div class="price">R{{ p.price_rand }}<small>/month</small></div>
+      <div class="muted small">{% if key == "starter" %}For one-person businesses getting started{% elif key == "professional" %}For busy trades who quote every week{% else %}For teams sharing the quoting{% endif %}</div>
+    </div>
+    <ul class="ticks">{% for b in p.bullets %}<li>{{ icon("check") }}<span>{{ b }}</span></li>{% endfor %}</ul>
+    <a class="btn {{ 'btn-primary' if key == 'professional' else 'btn-secondary' }} btn-block" href="/register?plan={{ key }}">Start free trial</a>
+  </div>
+  {% endfor %}
+</div>
+<p class="muted small" style="text-align:center;margin-top:16px">Prices in rand, billed monthly through Paystack. Every plan starts with a {{ settings.trial_days }}-day free trial. Cancel any time.</p>

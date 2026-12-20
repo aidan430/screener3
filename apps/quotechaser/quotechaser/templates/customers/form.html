@@ -1,0 +1,19 @@
+{% extends "app.html" %}
+{% from "_macros.html" import csrf_input, field, submit with context %}
+{% block title %}{{ "Edit customer" if customer else "Add customer" }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="/customers">Customers</a>{% if customer %} / <a href="/customers/{{ customer.id }}">{{ customer.name }}</a>{% endif %}</div>
+<div class="page-head"><div><h1>{{ "Edit " ~ customer.name if customer else "Add a customer" }}</h1><p>A phone number lets you follow up on WhatsApp.</p></div></div>
+{% if errors %}<div class="alert alert-error mb" role="alert">{{ icon("alert") }}<div>Please fix the highlighted fields below.</div></div>{% endif %}
+<form method="post" class="stack" novalidate>
+  {{ csrf_input() }}
+  <div class="card card-pad"><div class="form-grid">
+    {{ field("name", "Name", data.name, errors.name, required=True, attrs='maxlength="120"') }}
+    {{ field("company", "Company name", data.company, errors.company, attrs='maxlength="120"') }}
+    {{ field("phone", "Phone number", data.phone, errors.phone, type="tel", hint="e.g. 082 123 4567 or +27 82 123 4567", attrs='maxlength="30" inputmode="tel"') }}
+    {{ field("email", "Email", data.email, errors.email, type="email", attrs='maxlength="200"') }}
+    {{ field("notes", "Notes", data.notes, errors.notes, type="textarea", cls="full", hint="Only your team can see these.", attrs='maxlength="2000" placeholder="e.g. Prefers WhatsApp. Gate code 1234. Has two dogs."') }}
+  </div></div>
+  <div class="row">{{ submit("Save customer") }}<a class="btn btn-ghost" href="{{ '/customers/' ~ customer.id if customer else '/customers' }}">Cancel</a></div>
+</form>
+{% endblock %}

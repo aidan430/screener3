@@ -1,0 +1,23 @@
+{% extends "auth/_layout.html" %}
+{% from "_macros.html" import csrf_input, field, submit with context %}
+{% block title %}Reset your password{% endblock %}
+{% block nav %}<a class="btn btn-secondary btn-sm" href="/login">Back to log in</a>{% endblock %}
+{% block card %}
+<h1>Reset your password</h1>
+{% if sent %}
+  {% if smtp_ready %}
+  <div class="alert alert-success">If an account exists for <strong>{{ email }}</strong>, we've emailed a link to reset the password. It works for one hour.</div>
+  {% else %}
+  <div class="alert alert-warn">Email isn't set up on this server yet, so no email was sent. If an account exists for <strong>{{ email }}</strong>, the reset link was written to the server log for the administrator.</div>
+  {% endif %}
+  <p class="auth-alt"><a href="/login">Back to log in</a></p>
+{% else %}
+<p class="muted">Enter your account email and we'll send you a link to choose a new password.</p>
+{% if error %}<div class="alert alert-error mb">{{ error }}</div>{% endif %}
+<form method="post" action="/forgot" class="stack">
+  {{ csrf_input() }}
+  {{ field("email", "Email", email, type="email", required=True, attrs='autocomplete="email" autofocus') }}
+  {{ submit("Send reset link", "btn-primary btn-block btn-lg") }}
+</form>
+{% endif %}
+{% endblock %}

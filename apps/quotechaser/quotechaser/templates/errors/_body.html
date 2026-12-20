@@ -1,0 +1,6 @@
+<div class="card card-pad error-card">
+  <div class="empty-icon err">{{ icon("alert") }}</div>
+  <h1>{% if code == 404 %}We couldn't find that{% elif code == 403 %}You can't do that{% elif code >= 500 %}Something went wrong{% else %}That didn't work{% endif %}</h1>
+  <p class="muted">{% if code == 404 %}The page doesn't exist, or it belongs to a different account.{% else %}{{ detail }}{% endif %}</p>
+  <a class="btn btn-primary" href="{{ '/dashboard' if ctx else '/' }}">Go back home</a>
+</div>

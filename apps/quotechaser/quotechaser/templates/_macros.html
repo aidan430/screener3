@@ -1,0 +1,39 @@
+
+{% macro csrf_input() -%}<input type="hidden" name="csrf_token" value="{{ csrf }}">{%- endmacro %}
+
+{% macro status_badge(status) -%}
+<span class="badge st-{{ status }}">{{ STATUS_LABELS.get(status, status|capitalize) }}</span>
+{%- endmacro %}
+
+{% macro field(name, label, value="", error=None, type="text", hint=None, required=False, cls="", attrs="") -%}
+<div class="field {{ cls }}">
+  <label for="{{ name }}">{{ label }}{% if not required %} <span class="faint">(optional)</span>{% endif %}</label>
+  {% if type == "textarea" %}
+  <textarea class="input{% if error %} has-error{% endif %}" id="{{ name }}" name="{{ name }}" {% if required %}required{% endif %} {{ attrs|safe }}>{{ value or "" }}</textarea>
+  {% else %}
+  <input class="input{% if error %} has-error{% endif %}" id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value or "" }}" {% if required %}required{% endif %} {{ attrs|safe }}>
+  {% endif %}
+  {% if error %}<span class="error">{{ error }}</span>{% elif hint %}<span class="hint">{{ hint }}</span>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro submit(label, cls="btn-primary") -%}
+<button type="submit" class="btn {{ cls }}"><span class="spinner" aria-hidden="true"></span>{{ label }}</button>
+{%- endmacro %}
+
+{% macro empty(title, text, href=None, action=None, ic="file") -%}
+<div class="empty">
+  <div class="empty-icon">{{ icon(ic) }}</div>
+  <h3>{{ title }}</h3>
+  <p>{{ text }}</p>
+  {% if href %}<a class="btn btn-primary" href="{{ href }}">{{ icon("plus") }}{{ action }}</a>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro initials(name) -%}{{ (name or "?").split()[:2] | map("first") | join | upper }}{%- endmacro %}
+
+{% macro locked(feature) -%}
+{% set info = FEATURE_NAMES.get(feature) %}
+<div class="alert alert-info">{{ icon("lock") }}<div><strong>{{ info[0] }}</strong> is part of the {{ PLANS[info[1]].name }} plan.
+  <a href="/billing">See plans</a></div></div>
+{%- endmacro %}

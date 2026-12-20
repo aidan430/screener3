@@ -1,0 +1,4 @@
+{% extends "app.html" if ctx else "public.html" %}
+{% block title %}{{ "Page not found" if code == 404 else "Something went wrong" }}{% endblock %}
+{% block content %}{% include "errors/_body.html" %}{% endblock %}
+{% block main %}<div class="section">{% include "errors/_body.html" %}</div>{% endblock %}

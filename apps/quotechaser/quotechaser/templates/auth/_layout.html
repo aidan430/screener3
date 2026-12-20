@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="pub-nav">{% include "_brand.html" %}<nav>{% block nav %}{% endblock %}</nav></header>
+<div class="auth-wrap"><div class="card auth-card">{% block card %}{% endblock %}</div></div>
+{% endblock %}

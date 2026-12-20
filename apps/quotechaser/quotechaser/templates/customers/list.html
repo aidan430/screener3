@@ -1,0 +1,36 @@
+{% extends "app.html" %}
+{% from "_macros.html" import empty, initials with context %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Customers</h1><p>Everyone you've quoted, with their history and value.</p></div>
+  <a class="btn btn-primary" href="/customers/new">{{ icon("plus") }}Add customer</a>
+</div>
+<div class="card">
+  <div class="card-head toolbar">
+    <form method="get" action="/customers" class="search" role="search">{{ icon("search") }}<label class="sr-only" for="q">Search customers</label>
+      <input class="input" id="q" name="q" value="{{ q }}" placeholder="Search by name, company, phone, email or notes"></form>
+  </div>
+  {% if rows %}
+  <div class="table-wrap"><table class="table stack-sm">
+    <thead><tr><th>Customer</th><th>Phone</th><th>Email</th><th class="right">Quotes</th><th class="right">Total quoted</th><th class="right">Won</th><th>Last quote</th></tr></thead>
+    <tbody>
+    {% for c, n, total, last in rows %}
+    <tr class="clickable" data-href="/customers/{{ c.id }}">
+      <td class="title-cell"><div class="row"><span class="avatar">{{ initials(c.name) }}</span><div><a href="/customers/{{ c.id }}">{{ c.name }}</a>{% if c.company %}<div class="sub">{{ c.company }}</div>{% endif %}</div></div></td>
+      <td data-label="Phone" class="nowrap">{{ c.phone or "–" }}</td>
+      <td data-label="Email">{{ c.email or "–" }}</td>
+      <td data-label="Quotes" class="right num">{{ n }}</td>
+      <td data-label="Total quoted" class="right num nowrap">{{ total|money }}</td>
+      <td data-label="Won" class="right num nowrap">{{ (won.get(c.id) or 0)|money }}</td>
+      <td data-label="Last quote" class="nowrap">{{ last|date if last else "–" }}</td>
+    </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% elif q %}
+  <div class="empty"><div class="empty-icon">{{ icon("search") }}</div><h3>No customers match "{{ q }}"</h3><p>Try a name, phone number or email.</p><a class="btn btn-secondary" href="/customers">Clear search</a></div>
+  {% else %}
+  {{ empty("No customers yet", "Customers are added automatically when you create a quote, or you can add them here.", "/customers/new", "Add a customer", "users") }}
+  {% endif %}
+</div>
+{% endblock %}

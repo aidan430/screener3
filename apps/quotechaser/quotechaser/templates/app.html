@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_input, initials with context %}
+{% block body %}
+<div class="shell">
+  <aside class="sidebar" aria-label="Main navigation">
+    {% include "_brand.html" %}
+    <div>
+      <nav class="nav">
+        <a href="/dashboard" class="{{ 'active' if nav == 'dashboard' }}">{{ icon("grid") }}Dashboard</a>
+        <a href="/quotes" class="{{ 'active' if nav == 'quotes' }}">{{ icon("file") }}Quotes</a>
+        <a href="/followups" class="{{ 'active' if nav == 'followups' }}">{{ icon("bell") }}Follow-ups{% if fu_counts.due %}<span class="pill-count" title="{{ fu_counts.overdue }} overdue, {{ fu_counts.today }} due today">{{ fu_counts.due }}</span>{% endif %}</a>
+        <a href="/customers" class="{{ 'active' if nav == 'customers' }}">{{ icon("users") }}Customers</a>
+        <a href="/reports" class="{{ 'active' if nav == 'reports' }}">{{ icon("chart") }}Reports{% if not access.has('reports') %}<span class="faint nav-lock">{{ icon("lock", "icon") }}</span>{% endif %}</a>
+      </nav>
+    </div>
+    <div>
+      <div class="nav-label">Account</div>
+      <nav class="nav">
+        <a href="/settings" class="{{ 'active' if nav == 'settings' }}">{{ icon("settings") }}Settings</a>
+        <a href="/billing" class="{{ 'active' if nav == 'billing' }}">{{ icon("card") }}Plan &amp; billing</a>
+      </nav>
+    </div>
+    <div class="side-foot">
+      <div class="plan-box"><strong>{{ access.label }}</strong>
+        {% if access.status == "trialing" %}<a href="/billing">Choose a plan</a>{% elif not access.can_write %}<a href="/billing">Reactivate</a>{% else %}<span class="muted">{{ business.name }}</span>{% endif %}
+      </div>
+      <div class="user-box">
+        <span class="avatar">{% if business.logo_path %}<img src="/settings/logo" alt="">{% else %}{{ initials(user.name) }}{% endif %}</span>
+        <div class="who"><div><strong>{{ user.name }}</strong></div><div class="tiny muted">{{ user.email }}</div></div>
+        <form method="post" action="/logout">{{ csrf_input() }}<button class="btn btn-ghost btn-sm" type="submit" title="Log out" aria-label="Log out" data-no-loading>{{ icon("logout") }}</button></form>
+      </div>
+    </div>
+  </aside>
+  <div class="scrim"></div>
+  <div class="main">
+    <div class="topbar">
+      <button class="btn btn-ghost btn-sm" type="button" data-nav-toggle aria-label="Open menu">{{ icon("menu") }}</button>
+      {% include "_brand.html" %}
+      <a class="btn btn-primary btn-sm" href="/quotes/new" aria-label="New quote">{{ icon("plus") }}</a>
+    </div>
+    {% if business.is_demo %}
+    <div class="banner banner-demo">{{ icon("alert") }}<span><strong>Demo account.</strong> Everything here is sample data for a made-up business, kept apart from real accounts. Phone numbers are placeholders. <a href="/register">Start your own free trial</a></span></div>
+    {% elif access.status == "trialing" and access.days_left is not none and access.days_left <= 5 %}
+    <div class="banner banner-trial">{{ icon("clock") }}<span>Your free trial ends in {{ access.days_left }} day{{ "s" if access.days_left != 1 }}. <a href="/billing">Choose a plan</a> to keep chasing quotes.</span></div>
+    {% elif not access.can_write %}
+    <div class="banner banner-warn">{{ icon("lock") }}<span>{% if access.status == "trial_ended" %}Your free trial has ended.{% else %}Your subscription isn't active.{% endif %} Your data is safe and read-only. <a href="/billing">Choose a plan</a> to add and update quotes.</span></div>
+    {% elif access.status == "past_due" %}
+    <div class="banner banner-warn">{{ icon("alert") }}<span>Your last payment didn't go through. <a href="/billing">Update your payment</a> to avoid interruption.</span></div>
+    {% endif %}
+    <main class="content">{% block content %}{% endblock %}</main>
+  </div>
+</div>
+{% endblock %}

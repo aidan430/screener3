@@ -1,0 +1,50 @@
+{% extends "app.html" %}
+{% from "_macros.html" import status_badge, empty with context %}
+{% block title %}Quotes{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Quotes</h1><p>Every quote you've sent, and where it stands.</p></div>
+  <a class="btn btn-primary" href="/quotes/new">{{ icon("plus") }}New quote</a>
+</div>
+<div class="card">
+  <div class="card-head toolbar">
+    <form method="get" action="/quotes" class="search" role="search">
+      {{ icon("search") }}<label class="sr-only" for="q">Search quotes</label>
+      <input class="input" id="q" name="q" value="{{ q }}" placeholder="Search by job, customer, phone or quote number">
+      {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    </form>
+    {% set all_count = by_status.values()|sum %}
+    <nav class="segmented" aria-label="Filter by status">
+      <a href="/quotes?q={{ q|urlencode }}" class="{{ 'active' if not status }}">All<span class="c">{{ all_count }}</span></a>
+      <a href="/quotes?status=open&q={{ q|urlencode }}" class="{{ 'active' if status == 'open' }}">Outstanding<span class="c">{{ by_status.get('sent', 0) + by_status.get('viewed', 0) }}</span></a>
+      {% for st in QUOTE_STATUSES %}<a href="/quotes?status={{ st }}&q={{ q|urlencode }}" class="{{ 'active' if status == st }}">{{ STATUS_LABELS[st] }}<span class="c">{{ by_status.get(st, 0) }}</span></a>{% endfor %}
+    </nav>
+  </div>
+  {% if rows %}
+  <div class="table-wrap"><table class="table stack-sm">
+    <thead><tr><th>Quote</th><th>Customer</th><th>Status</th><th class="right">Amount</th><th>Created</th><th>Expires</th><th>Next follow-up</th></tr></thead>
+    <tbody>
+    {% for qt, c in rows %}{% set nd = next_due.get(qt.id) %}
+    <tr class="clickable" data-href="/quotes/{{ qt.id }}">
+      <td class="title-cell"><a href="/quotes/{{ qt.id }}">{{ qt.title }}</a><div class="sub">{{ qt.number }}</div></td>
+      <td data-label="Customer">{{ c.name }}{% if c.company %}<div class="sub">{{ c.company }}</div>{% endif %}</td>
+      <td data-label="Status">{{ status_badge(qt.status) }}</td>
+      <td data-label="Amount" class="right num nowrap">{{ qt.amount_cents|money }}</td>
+      <td data-label="Created" class="nowrap">{{ qt.created_on|date }}</td>
+      <td data-label="Expires" class="nowrap">{{ qt.expires_on|date if qt.expires_on else "–" }}</td>
+      <td data-label="Next follow-up" class="nowrap">{% if nd %}<span class="badge {{ 'st-overdue' if nd < today else 'st-today' if nd == today else 'st-upcoming' }}">{{ rel_day(nd, today)|capitalize }}</span>{% else %}<span class="faint">–</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody></table></div>
+    {% if pages > 1 %}
+    <div class="card-body spread"><span class="small muted">Page {{ page }} of {{ pages }} · {{ total }} quotes</span>
+      <div class="row">{% if page > 1 %}<a class="btn btn-secondary btn-sm" href="/quotes?q={{ q|urlencode }}&status={{ status }}&page={{ page - 1 }}">Previous</a>{% endif %}
+      {% if page < pages %}<a class="btn btn-secondary btn-sm" href="/quotes?q={{ q|urlencode }}&status={{ status }}&page={{ page + 1 }}">Next</a>{% endif %}</div></div>
+    {% endif %}
+  {% elif q or status %}
+    <div class="empty"><div class="empty-icon">{{ icon("search") }}</div><h3>No quotes match</h3><p>Try a different search or filter.</p><a class="btn btn-secondary" href="/quotes">Clear filters</a></div>
+  {% else %}
+    {{ empty("No quotes yet", "Add the quotes you've sent and QuoteChaser will tell you when to follow up.", "/quotes/new", "Add your first quote") }}
+  {% endif %}
+</div>
+{% endblock %}

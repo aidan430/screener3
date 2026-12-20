@@ -1,0 +1,17 @@
+{% extends "public.html" %}
+{% block title %}Pricing{% endblock %}
+{% block main %}
+<section class="section">
+  <h2 class="big">Pricing that pays for itself</h2>
+  <p class="sub-lead">Pick a plan after your free trial. Upgrade, downgrade or cancel whenever you like.</p>
+  {% include "public/_plans.html" %}
+</section>
+<section class="section section-alt">
+  <div class="grid grid-2">
+    <div><h3>What happens after the trial?</h3><p class="muted">Your quotes and customers stay safe. Choose a plan to keep adding and updating them. Nothing is charged without you choosing a plan.</p></div>
+    <div><h3>Does QuoteChaser send WhatsApp messages for me?</h3><p class="muted">No. It opens WhatsApp with the message ready, and you press send. That keeps every message personal and in your hands.</p></div>
+    <div><h3>Can my team use it?</h3><p class="muted">On the Business plan you can add up to 10 team members, each with their own login, sharing the same quotes and customers.</p></div>
+    <div><h3>Is my data private?</h3><p class="muted">Each business only ever sees its own quotes and customers. Passwords are stored as one-way hashes.</p></div>
+  </div>
+</section>
+{% endblock %}

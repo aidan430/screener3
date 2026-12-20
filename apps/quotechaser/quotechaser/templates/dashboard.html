@@ -1,0 +1,79 @@
+{% extends "app.html" %}
+{% from "_macros.html" import status_badge, empty, initials with context %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Good {{ greeting }}, {{ user.name.split()[0] }}</h1>
+    <p>Here's where your quotes stand on {{ today|date(true) }}.</p></div>
+  <div class="row"><a class="btn btn-secondary" href="/followups">{{ icon("bell") }}Follow-ups</a>
+    <a class="btn btn-primary" href="/quotes/new">{{ icon("plus") }}New quote</a></div>
+</div>
+
+{% if k.total == 0 %}
+<div class="card mb">{{ empty("Add your first quote", "Add a quote you've sent recently. QuoteChaser will remind you to follow it up after " ~ business.first_followup_days ~ " and " ~ business.second_followup_days ~ " days.", "/quotes/new", "Add a quote") }}</div>
+{% endif %}
+
+<div class="grid grid-4 mb">
+  <div class="card kpi highlight"><span class="k-label">Waiting on customers</span><span class="k-value">{{ k.outstanding_value|money(false) }}</span><span class="k-sub">{{ k.outstanding }} outstanding quote{{ "s" if k.outstanding != 1 }}</span></div>
+  <div class="card kpi"><span class="k-label"><span class="kpi-dot" style="background:var(--green)"></span>Revenue won</span><span class="k-value">{{ k.accepted_value|money(false) }}</span><span class="k-sub">from {{ k.accepted }} accepted quote{{ "s" if k.accepted != 1 }}</span></div>
+  <a class="card kpi" href="/followups" style="text-decoration:none"><span class="k-label"><span class="kpi-dot" style="background:var(--amber)"></span>Follow-ups due today</span><span class="k-value">{{ fu_counts.today }}</span><span class="k-sub">{% if fu_counts.overdue %}<span style="color:var(--red);font-weight:600">{{ fu_counts.overdue }} overdue</span>{% else %}Nothing overdue{% endif %}</span></a>
+  <div class="card kpi"><span class="k-label"><span class="kpi-dot" style="background:var(--blue)"></span>Acceptance rate</span><span class="k-value">{{ k.acceptance_rate ~ "%" if k.acceptance_rate is not none else "–" }}</span><span class="k-sub">of {{ k.sent }} quote{{ "s" if k.sent != 1 }} sent</span></div>
+</div>
+<div class="grid grid-4 mb">
+  <div class="card kpi"><span class="k-label">Total quotes</span><span class="k-value">{{ k.total }}</span><span class="k-sub">{{ k.drafts }} draft{{ "s" if k.drafts != 1 }}</span></div>
+  <div class="card kpi"><span class="k-label">Outstanding</span><span class="k-value">{{ k.outstanding }}</span><span class="k-sub">sent or viewed</span></div>
+  <div class="card kpi"><span class="k-label">Accepted</span><span class="k-value">{{ k.accepted }}</span><span class="k-sub">{{ k.accepted_value|money(false) }}</span></div>
+  <div class="card kpi"><span class="k-label">Rejected</span><span class="k-value">{{ k.rejected }}</span><span class="k-sub">{{ k.expired }} expired</span></div>
+</div>
+
+<div class="grid dash-grid">
+  <div class="card">
+    <div class="card-head spread"><h2>Quote performance</h2>
+      <div class="legend"><span><i style="background:#c9d6f2"></i>Sent</span><span><i style="background:#0f9f63"></i>Accepted</span><span><i style="background:#f3b4ad"></i>Lost</span></div></div>
+    <div class="card-body chart">{{ chart }}</div>
+    <div class="card-body chart" style="padding-top:0"><div class="small muted mb">Revenue won per month</div>{{ value_chart }}</div>
+  </div>
+
+  <div class="card">
+    <div class="card-head spread"><h2>Chase these today</h2><a class="small" href="/followups">See all</a></div>
+    {% if due %}
+    <div>
+      {% for f, q in due %}{% set c = customers.get(q.customer_id) %}
+      <a class="due-row" href="/quotes/{{ q.id }}">
+        <span class="avatar">{{ initials(c.name if c else "?") }}</span>
+        <span class="grow"><strong>{{ q.title }}</strong><span class="small muted block">{{ c.name if c }} · {{ q.amount_cents|money }}</span></span>
+        <span class="badge {{ 'st-overdue' if f.due_on < today else 'st-today' }}">{{ "Overdue" if f.due_on < today else "Today" }}</span>
+      </a>
+      {% endfor %}
+      {% if due_total > due|length %}<div class="card-body small muted">and {{ due_total - due|length }} more</div>{% endif %}
+    </div>
+    {% else %}
+    <div class="empty"><div class="empty-icon">{{ icon("check") }}</div><h3>You're all caught up</h3><p>No follow-ups due today. New reminders appear here as quotes wait for an answer.</p></div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mt">
+  <div class="card-head spread"><h2>Recently updated quotes</h2><a class="small" href="/quotes">All quotes</a></div>
+  {% if recent %}
+  <div class="table-wrap"><table class="table stack-sm">
+    <thead><tr><th>Quote</th><th>Customer</th><th>Status</th><th class="right">Amount</th><th>Expires</th></tr></thead>
+    <tbody>
+    {% for q, c in recent %}
+      <tr class="clickable" data-href="/quotes/{{ q.id }}">
+        <td class="title-cell"><a href="/quotes/{{ q.id }}">{{ q.title }}</a><div class="sub">{{ q.number }}</div></td>
+        <td data-label="Customer">{{ c.name }}</td>
+        <td data-label="Status">{{ status_badge(q.status) }}</td>
+        <td data-label="Amount" class="right num">{{ q.amount_cents|money }}</td>
+        <td data-label="Expires" class="nowrap">{{ q.expires_on|date if q.expires_on else "–" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}<div class="card-body muted">Your quotes will appear here.</div>{% endif %}
+</div>
+
+{% if quota_limit %}
+<div class="card card-pad mt"><div class="spread"><div><strong>{{ quota_used }} of {{ quota_limit }} quotes used this month</strong><div class="small muted">Starter plan limit. Professional is unlimited.</div></div><a class="btn btn-secondary btn-sm" href="/billing">Upgrade</a></div>
+  <div class="progress mt"><span style="width:{{ [100, (100 * quota_used / quota_limit)|round]|min }}%"></span></div></div>
+{% endif %}
+{% endblock %}

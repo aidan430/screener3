@@ -1,0 +1,66 @@
+{% extends "app.html" %}
+{% from "_macros.html" import csrf_input, submit with context %}
+{% block title %}Plan & billing{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Plan &amp; billing</h1><p>Your subscription is billed monthly in rand through Paystack.</p></div></div>
+
+{% if not any_ready and not business.is_demo %}
+<div class="alert alert-warn mb" role="status">{{ icon("alert") }}<div><strong>Online payments aren't connected yet.</strong>
+  Paystack still needs to be configured on this server, so plans can't be bought here and no payment will be taken.
+  The administrator needs to set <code>PAYSTACK_SECRET_KEY</code> and the three plan codes (see README.md, "Payments").</div></div>
+{% elif any_ready and not (ready.starter and ready.professional and ready.business) %}
+<div class="alert alert-warn mb">{{ icon("alert") }}<div>Some plans don't have a Paystack plan code yet, so they can't be bought until the administrator adds them.</div></div>
+{% endif %}
+{% if business.is_demo %}<div class="alert alert-info mb">{{ icon("alert") }}<div>This is the demo account, so payments are switched off.</div></div>{% endif %}
+
+<div class="card card-pad mb">
+  <div class="spread">
+    <div>
+      <div class="small muted">Current plan</div>
+      <h2 class="mt0">{{ access.label }}</h2>
+      <div class="small muted">
+        {% if access.status == "trialing" %}Your trial includes every Professional feature until {{ business.trial_ends_at|date(true) }}. Choose a plan below to carry on after that.
+        {% elif access.status == "active" %}{% if business.current_period_end %}Renews around {{ business.current_period_end|date(true) }}.{% endif %}
+        {% elif access.status == "non_renewing" %}Cancelled. You keep {{ access.plan.name }} until {{ business.current_period_end|date(true) }}.
+        {% elif access.status == "past_due" %}Your last payment failed. Update your card to keep your plan.
+        {% elif access.status == "trial_ended" %}Your free trial has ended. Your data is safe and read-only until you choose a plan.
+        {% else %}No active subscription. Your data is safe and read-only until you choose a plan.{% endif %}
+      </div>
+      <div class="small muted mt">{{ seats }} of {{ access.plan.seats if access.plan else 1 }} user{{ "s" if (access.plan.seats if access.plan else 1) != 1 }} in use</div>
+    </div>
+    {% if ctx.is_owner and business.paystack_subscription_code and access.status in ("active", "past_due") %}
+    <div class="row">
+      <form method="post" action="/billing/card">{{ csrf_input() }}{{ submit(icon("card") ~ "Update card", "btn-secondary") }}</form>
+      <form method="post" action="/billing/cancel" data-confirm="Cancel your subscription? You keep your plan until the end of the period you've paid for.">{{ csrf_input() }}{{ submit("Cancel subscription", "btn-danger") }}</form>
+    </div>{% endif %}
+  </div>
+</div>
+
+<h2>Plans</h2>
+{% if not ctx.is_owner %}<p class="muted">Only the account owner can change the plan.</p>{% endif %}
+<div class="pricing mb">
+  {% for key in ["starter", "professional", "business"] %}{% set p = PLANS[key] %}
+  {% set is_current = access.plan and access.plan.key == key and access.status in ("active", "non_renewing", "past_due") %}
+  <div class="card price-card {{ 'featured' if key == 'professional' }}">
+    {% if is_current %}<span class="tag">Your plan</span>{% elif key == "professional" %}<span class="tag">Most popular</span>{% endif %}
+    <div><h3>{{ p.name }}</h3><div class="price">R{{ p.price_rand }}<small>/month</small></div></div>
+    <ul class="ticks">{% for b in p.bullets %}<li>{{ icon("check") }}<span>{{ b }}</span></li>{% endfor %}</ul>
+    {% if is_current %}<button class="btn btn-secondary btn-block" disabled>Current plan</button>
+    {% elif ctx.is_owner %}
+      {% if ready[key] and not business.is_demo %}
+      <form method="post" action="/billing/subscribe">{{ csrf_input() }}<input type="hidden" name="plan" value="{{ key }}">{{ submit("Choose " ~ p.name ~ " · pay with Paystack", "btn-primary btn-block" if key == "professional" else "btn-dark btn-block") }}</form>
+      {% else %}<button class="btn btn-secondary btn-block" disabled title="Paystack isn't configured for this plan yet">Payments not connected yet</button>{% endif %}
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+<p class="small muted">You'll be taken to Paystack's secure checkout to pay by card. Your plan only changes once Paystack confirms the payment. Prices include any VAT that applies.</p>
+
+<div class="card mt"><div class="card-head"><h2>Payment history</h2></div>
+  {% if payments %}
+  <div class="table-wrap"><table class="table stack-sm"><thead><tr><th>Date</th><th class="right">Amount</th><th>Method</th><th>Paystack reference</th></tr></thead><tbody>
+  {% for p in payments %}<tr><td class="title-cell">{{ p.date|date(true) }}</td><td data-label="Amount" class="right num">{{ p.amount|money }}</td><td data-label="Method">{{ p.channel|capitalize or "–" }}</td><td data-label="Reference" class="small muted">{{ p.reference }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="card-body muted">No payments yet. Payments confirmed by Paystack will be listed here.</div>{% endif %}
+</div>
+{% endblock %}

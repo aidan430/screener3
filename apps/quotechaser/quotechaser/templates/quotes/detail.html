@@ -1,0 +1,89 @@
+{% extends "app.html" %}
+{% from "_macros.html" import csrf_input, status_badge, submit, locked, initials with context %}
+{% block title %}{{ quote.number }} {{ quote.title }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="/quotes">Quotes</a> / {{ quote.number }}</div>
+<div class="page-head">
+  <div><div class="row"><h1>{{ quote.title }}</h1>{{ status_badge(quote.status) }}</div>
+    <p>{{ quote.number }} · created {{ quote.created_on|date(true) }}{% if quote.expires_on %} · expires {{ quote.expires_on|date(true) }}{% endif %}</p></div>
+  {% if access.can_write %}<div class="row"><a class="btn btn-secondary" href="/quotes/{{ quote.id }}/edit">{{ icon("edit") }}Edit</a>
+    <form method="post" action="/quotes/{{ quote.id }}/delete" data-confirm="Delete quote {{ quote.number }} and its reminders? This can't be undone.">{{ csrf_input() }}<button class="btn btn-danger" type="submit">{{ icon("trash") }}Delete</button></form></div>{% endif %}
+</div>
+
+<div class="grid detail-grid">
+  <div class="stack">
+    <div class="card card-pad">
+      <div class="spread"><div><div class="small muted">Quote amount</div><div class="big-amount">{{ quote.amount_cents|money }}</div></div>
+      {% if access.can_write %}
+      <div class="row status-actions">
+        {% if quote.status == "draft" %}<form method="post" action="/quotes/{{ quote.id }}/status">{{ csrf_input() }}<input type="hidden" name="status" value="sent">{{ submit(icon("send") ~ "Mark as sent", "btn-dark") }}</form>{% endif %}
+        {% if quote.status == "sent" %}<form method="post" action="/quotes/{{ quote.id }}/status">{{ csrf_input() }}<input type="hidden" name="status" value="viewed">{{ submit("Customer viewed it", "btn-secondary") }}</form>{% endif %}
+        {% if quote.status in ("draft", "sent", "viewed", "expired") %}
+        <form method="post" action="/quotes/{{ quote.id }}/status">{{ csrf_input() }}<input type="hidden" name="status" value="accepted">{{ submit(icon("check") ~ "Accepted", "btn-primary") }}</form>
+        <form method="post" action="/quotes/{{ quote.id }}/status">{{ csrf_input() }}<input type="hidden" name="status" value="rejected">{{ submit("Rejected", "btn-danger") }}</form>
+        {% endif %}
+        {% if quote.status in ("accepted", "rejected", "expired") %}<form method="post" action="/quotes/{{ quote.id }}/status">{{ csrf_input() }}<input type="hidden" name="status" value="sent">{{ submit("Reopen", "btn-secondary") }}</form>{% endif %}
+      </div>{% endif %}</div>
+      {% if quote.description %}<hr class="divider"><div class="small muted mb">Description of work</div><div class="prewrap">{{ quote.description }}</div>{% endif %}
+    </div>
+
+    <div class="card" id="followups">
+      <div class="card-head spread"><h2>Follow-ups</h2><span class="small muted">Auto reminders: {{ business.first_followup_days }} and {{ business.second_followup_days }} days after sending</span></div>
+      {% if fus %}
+      {% for f in fus %}{% set b = bucket(f, today) %}{% set link = wa(quote, customer) %}
+      <div class="fu-row" data-wa-wrap>
+        <div class="fu-when"><strong>{{ f.due_on|date }}</strong><span class="small muted">{{ rel_day(f.due_on, today) }}</span></div>
+        <div class="grow"><span class="badge st-{{ b }}">{{ {"overdue": "Overdue", "today": "Due today", "upcoming": "Upcoming", "done": "Done", "cancelled": "Cancelled"}[b] }}</span>
+          <span class="small muted">{{ "Custom reminder" if f.kind == "custom" else "Automatic reminder" }}{% if f.note %} · {{ f.note }}{% endif %}</span>
+          {% if f.whatsapp_opened_at %}<div class="tiny muted">WhatsApp opened {{ f.whatsapp_opened_at|date }}</div>{% endif %}
+          {% if f.status == "done" and f.completed_at %}<div class="tiny muted">Marked done {{ f.completed_at|date }}</div>{% endif %}
+          <div class="tiny muted" data-wa-note hidden>WhatsApp opened. Once you've sent the message, mark this follow-up as done.</div></div>
+        {% if f.status == "pending" and access.can_write %}
+        <div class="row">
+          {% if link %}<a class="btn btn-wa btn-sm" href="{{ link }}" target="_blank" rel="noopener" data-wa-record="/followups/{{ f.id }}/whatsapp">{{ icon("whatsapp") }}Open WhatsApp</a>{% endif %}
+          <form method="post" action="/followups/{{ f.id }}/done">{{ csrf_input() }}<input type="hidden" name="back" value="/quotes/{{ quote.id }}#followups">{{ submit(icon("check") ~ "Mark done", "btn-secondary btn-sm") }}</form>
+        </div>{% endif %}
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="card-body muted">{% if quote.status == "draft" %}Mark the quote as sent and reminders will be scheduled automatically.{% elif quote.status in ("accepted", "rejected", "expired") %}This quote is closed, so there's nothing to chase.{% else %}No reminders yet.{% endif %}</div>
+      {% endif %}
+      {% if not wa.allowed %}<div class="card-body">{{ locked("whatsapp") }}</div>
+      {% elif customer and not customer.phone %}<div class="card-body small muted">Add a phone number to {{ customer.name }} to follow up on WhatsApp.</div>{% endif %}
+      {% if access.can_write %}
+      <div class="card-body add-fu">
+        {% if access.has("advanced_reminders") %}
+        <form method="post" action="/quotes/{{ quote.id }}/followups" class="row">
+          {{ csrf_input() }}
+          <div class="field"><label for="due_on">Add a reminder on</label><input class="input" type="date" id="due_on" name="due_on" min="{{ today }}" value="{{ today }}" required></div>
+          <div class="field grow"><label for="note">Note</label><input class="input" id="note" name="note" maxlength="300" placeholder="e.g. Call after their site meeting"></div>
+          <div class="field"><span class="label">&nbsp;</span>{{ submit(icon("plus") ~ "Add reminder", "btn-secondary") }}</div>
+        </form>
+        {% else %}{{ locked("advanced_reminders") }}{% endif %}
+      </div>{% endif %}
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card card-pad">
+      <div class="row mb"><span class="avatar">{{ initials(customer.name) }}</span><div><strong><a href="/customers/{{ customer.id }}">{{ customer.name }}</a></strong>{% if customer.company %}<div class="small muted">{{ customer.company }}</div>{% endif %}</div></div>
+      <dl class="dl dl-tight">
+        <dt>Phone</dt><dd>{% if customer.phone %}<a href="tel:{{ customer.phone }}">{{ customer.phone }}</a>{% else %}<span class="faint">None</span>{% endif %}</dd>
+        <dt>Email</dt><dd>{% if customer.email %}<a href="mailto:{{ customer.email }}">{{ customer.email }}</a>{% else %}<span class="faint">None</span>{% endif %}</dd>
+      </dl>
+      {% set link = wa(quote, customer) %}
+      {% if link and quote.status in ("sent", "viewed") and access.can_write %}<a class="btn btn-wa btn-block mt" href="{{ link }}" target="_blank" rel="noopener">{{ icon("whatsapp") }}Follow up on WhatsApp</a>
+      <p class="tiny muted mt">Opens WhatsApp with the message ready. Nothing is sent until you press send.</p>{% endif %}
+    </div>
+    <div class="card card-pad">
+      <h3>Timeline</h3>
+      <ul class="timeline">
+        <li><strong>Created</strong> {{ quote.created_on|date }}</li>
+        {% if quote.sent_on %}<li><strong>Sent</strong> {{ quote.sent_on|date }}</li>{% endif %}
+        {% for f in fus if f.status == "done" %}<li><strong>Followed up</strong> {{ f.completed_at|date }}</li>{% endfor %}
+        {% if quote.closed_on %}<li><strong>{{ STATUS_LABELS[quote.status] }}</strong> {{ quote.closed_on|date }}</li>{% endif %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

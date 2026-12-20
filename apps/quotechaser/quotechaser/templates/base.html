@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf }}">
+  <title>{% block title %}QuoteChaser{% endblock %} · QuoteChaser</title>
+  <meta name="description" content="QuoteChaser helps small businesses follow up every quote and win more work.">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/ui.css">
+  <link rel="stylesheet" href="/static/layout.css">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% block body %}{% endblock %}
+{% if flashes %}
+<div class="toasts" role="status" aria-live="polite">
+  {% for kind, msg in flashes %}
+  <div class="toast {{ kind }}">{{ icon("check" if kind == "success" else "alert") }}<div class="grow">{{ msg }}</div><button type="button" aria-label="Dismiss">&times;</button></div>
+  {% endfor %}
+</div>
+{% endif %}
+<script src="/static/app.js" defer></script>
+</body>
+</html>

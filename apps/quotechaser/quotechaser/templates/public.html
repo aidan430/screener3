@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body_class %}public{% endblock %}
+{% block body %}
+<header class="pub-nav">
+  {% include "_brand.html" %}
+  <nav>
+    <a class="link" href="/#features">Features</a>
+    <a class="link" href="/#how">How it works</a>
+    <a class="link" href="/pricing">Pricing</a>
+    {% if ctx %}<a class="btn btn-primary btn-sm" href="/dashboard">Open dashboard</a>
+    {% else %}<a class="link" href="/login">Log in</a><a class="btn btn-primary btn-sm" href="/register">Start free trial</a>{% endif %}
+  </nav>
+</header>
+<main>{% block main %}{% endblock %}</main>
+<footer class="pub-foot">&copy; {{ now_year or "" }} QuoteChaser · Built for South African service businesses · <a href="/pricing">Pricing</a> · <a href="/login">Log in</a></footer>
+{% endblock %}

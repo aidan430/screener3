@@ -1,0 +1,105 @@
+{% extends "app.html" %}
+{% from "_macros.html" import csrf_input, field, submit, locked, initials with context %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Settings</h1><p>Your business, your account and how follow-ups work.</p></div></div>
+<nav class="segmented mb" aria-label="Settings sections">
+  <a href="/settings?tab=business" class="{{ 'active' if tab == 'business' }}">Business</a>
+  <a href="/settings?tab=account" class="{{ 'active' if tab == 'account' }}">Your account</a>
+  <a href="/settings?tab=followups" class="{{ 'active' if tab == 'followups' }}">Follow-ups</a>
+  <a href="/settings?tab=team" class="{{ 'active' if tab == 'team' }}">Team</a>
+  <a href="/billing">Plan &amp; billing</a>
+</nav>
+{% if errors %}<div class="alert alert-error mb" role="alert">{{ icon("alert") }}<div>Please fix the highlighted fields.</div></div>{% endif %}
+
+{% if tab == "business" %}
+<form method="post" action="/settings/business" enctype="multipart/form-data" class="card card-pad stack" novalidate>
+  {{ csrf_input() }}
+  {% if not ctx.is_owner %}<div class="alert alert-info">Only the account owner can change these details.</div>{% endif %}
+  <div class="row logo-row">
+    <span class="avatar logo-big">{% if business.logo_path %}<img src="/settings/logo" alt="Business logo">{% else %}{{ initials(business.name) }}{% endif %}</span>
+    <img id="logo-preview" class="logo-big" alt="" hidden>
+    <div class="field"><label for="logo">Business logo</label><input id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" class="input file-input">
+      {% if errors.logo %}<span class="error">{{ errors.logo }}</span>{% else %}<span class="hint">PNG, JPG or WebP, up to 1 MB.</span>{% endif %}</div>
+  </div>
+  <div class="form-grid">
+    {{ field("name", "Business name", business.name, errors.name, required=True, attrs='maxlength="120"') }}
+    {{ field("phone", "Business phone", business.phone, None, type="tel", attrs='maxlength="30"') }}
+    {{ field("email", "Business email", business.email, errors.email, type="email", attrs='maxlength="200"') }}
+    {{ field("country_code", "Country dialling code", business.country_code, errors.country_code, required=True, hint="Turns local numbers like 082… into international ones for WhatsApp. South Africa is 27.", attrs='maxlength="4" inputmode="numeric"') }}
+    {{ field("address", "Address", business.address, None, type="textarea", cls="full", attrs='maxlength="300" rows="2"') }}
+    <div class="field"><label for="timezone">Time zone</label><select class="input" id="timezone" name="timezone">
+      {% for z in zones %}<option value="{{ z }}" {{ "selected" if business.timezone == z }}>{{ z.replace("_", " ") }}</option>{% endfor %}</select>
+      <span class="hint">Decides when "today" starts for your follow-ups.</span></div>
+  </div>
+  {% if ctx.is_owner %}<div class="row">{{ submit("Save business details") }}</div>{% endif %}
+</form>
+{% if business.logo_path and ctx.is_owner %}<form method="post" action="/settings/logo/delete" class="mt">{{ csrf_input() }}<button class="btn btn-ghost btn-sm" type="submit">{{ icon("trash") }}Remove logo</button></form>{% endif %}
+
+{% elif tab == "account" %}
+<div class="grid grid-2">
+  <form method="post" action="/settings/account" class="card card-pad stack" novalidate>
+    {{ csrf_input() }}<h2>Your details</h2>
+    {{ field("name", "Your name", user.name, errors.name, required=True, attrs='maxlength="80" autocomplete="name"') }}
+    {{ field("email", "Email (used to log in)", user.email, errors.email, type="email", required=True, attrs='maxlength="200" autocomplete="email"') }}
+    {{ field("current_password", "Current password", "", errors.current_password, type="password", hint="Only needed if you change your email.", attrs='autocomplete="current-password"') }}
+    <div>{{ submit("Save details") }}</div>
+  </form>
+  <form method="post" action="/settings/password" class="card card-pad stack" novalidate>
+    {{ csrf_input() }}<h2>Change password</h2>
+    {{ field("old_password", "Current password", "", errors.pw_current, type="password", required=True, attrs='autocomplete="current-password"') }}
+    {{ field("new_password", "New password", "", errors.pw_new, type="password", required=True, hint="At least 8 characters.", attrs='autocomplete="new-password"') }}
+    {{ field("confirm_password", "Repeat new password", "", errors.pw_confirm, type="password", required=True, attrs='autocomplete="new-password"') }}
+    <div>{{ submit("Change password") }}</div>
+    <p class="tiny muted">Changing your password signs you out on every other device.</p>
+  </form>
+</div>
+<div class="card card-pad mt"><div class="spread"><div><strong>Role</strong><div class="small muted">{{ "Account owner: you manage billing, settings and the team." if ctx.is_owner else "Team member" }}</div></div>
+  <div class="small muted">Member since {{ user.created_at|date(true) }}</div></div></div>
+
+{% elif tab == "followups" %}
+<form method="post" action="/settings/followups" class="stack" novalidate>
+  {{ csrf_input() }}
+  <div class="card card-pad stack"><h2>Reminder timing</h2>
+    <p class="muted">When a quote is sent and you haven't heard back, QuoteChaser reminds you twice.</p>
+    {% if access.has("advanced_reminders") %}
+    <div class="form-grid">
+      {{ field("first_followup_days", "First reminder (days after sending)", business.first_followup_days, errors.first_followup_days, type="number", required=True, attrs='min="1" max="60"') }}
+      {{ field("second_followup_days", "Second reminder (days after sending)", business.second_followup_days, errors.second_followup_days, type="number", required=True, attrs='min="2" max="90"') }}
+    </div>
+    <p class="tiny muted">Changes apply to quotes you send from now on.</p>
+    {% else %}<p><strong>{{ business.first_followup_days }} days</strong> and <strong>{{ business.second_followup_days }} days</strong> after sending.</p>{{ locked("advanced_reminders") }}{% endif %}
+  </div>
+  <div class="card card-pad stack"><h2>WhatsApp follow-up message</h2>
+    {% if access.has("whatsapp") %}
+    {{ field("whatsapp_template", "Message", business.whatsapp_template or default_template, errors.whatsapp_template, type="textarea", required=True, attrs='maxlength="1000" rows="4"') }}
+    <p class="small muted">You can use: {% for p in placeholders %}<code>{{ "{" ~ p ~ "}" }}</code>{{ ", " if not loop.last }}{% endfor %}</p>
+    <div><div class="label">Preview</div><div class="wa-preview">{{ sample }}</div></div>
+    {% else %}{{ locked("whatsapp") }}{% endif %}
+  </div>
+  {% if ctx.is_owner and access.can_write and (access.has("advanced_reminders") or access.has("whatsapp")) %}<div>{{ submit("Save follow-up settings") }}</div>{% endif %}
+</form>
+
+{% elif tab == "team" %}
+{% if not access.has("team") %}{{ locked("team") }}{% endif %}
+{% if invite_link %}<div class="alert alert-success mb">{{ icon("check") }}<div class="grow"><strong>Invite link for {{ invite_link[0] }}</strong> (works for 7 days, once):
+  <div class="row mt"><input class="input grow" id="invite-link" value="{{ invite_link[1] }}" readonly><button type="button" class="btn btn-secondary btn-sm" data-copy="#invite-link">Copy</button></div></div></div>{% endif %}
+<div class="card">
+  <div class="card-head spread"><h2>Team members</h2><span class="small muted">{{ members|selectattr("is_active")|list|length }} of {{ access.plan.seats if access.plan else 1 }} users</span></div>
+  {% for m in members %}
+  <div class="fu-card"><div class="row"><span class="avatar">{{ initials(m.name) }}</span><div><strong>{{ m.name }}</strong>{% if m.id == user.id %} <span class="faint">(you)</span>{% endif %}
+    <div class="small muted">{{ m.email }} · {{ "Owner" if m.role == "owner" else "Member" }}{% if not m.is_active %} · removed{% elif not m.password_hash %} · invite not accepted yet{% endif %}</div></div></div>
+    {% if ctx.is_owner and m.role != "owner" and m.is_active %}<form method="post" action="/settings/team/{{ m.id }}/remove" data-confirm="Remove {{ m.name }}? They will lose access straight away.">{{ csrf_input() }}<button class="btn btn-danger btn-sm" type="submit">Remove</button></form>{% endif %}
+  </div>
+  {% endfor %}
+  {% if access.has("team") and ctx.is_owner and access.can_write %}
+  <form method="post" action="/settings/team/invite" class="card-body add-fu row" novalidate>
+    {{ csrf_input() }}
+    <div class="field grow"><label for="tm_name">Name</label><input class="input" id="tm_name" name="name" maxlength="80" required></div>
+    <div class="field grow"><label for="tm_email">Email</label><input class="input" id="tm_email" name="email" type="email" maxlength="200" required></div>
+    <div class="field"><span class="label">&nbsp;</span>{{ submit(icon("plus") ~ "Invite") }}</div>
+  </form>{% endif %}
+</div>
+<p class="small muted mt">Team members see and update all quotes, customers and follow-ups. Only the owner manages billing, business settings and the team.</p>
+{% endif %}
+{% endblock %}

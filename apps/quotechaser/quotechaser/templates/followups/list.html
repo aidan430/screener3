@@ -1,0 +1,53 @@
+{% extends "app.html" %}
+{% from "_macros.html" import csrf_input, submit, locked, initials with context %}
+{% block title %}Follow-ups{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Follow-ups</h1><p>Quotes waiting on an answer. Reminders are set {{ business.first_followup_days }} and {{ business.second_followup_days }} days after a quote is sent.</p></div>
+</div>
+<nav class="segmented mb" aria-label="Follow-up lists">
+  <a href="/followups?tab=today" class="{{ 'active' if tab == 'today' }}">Due today<span class="c">{{ counts.today }}</span></a>
+  <a href="/followups?tab=overdue" class="{{ 'active' if tab == 'overdue' }}">Overdue<span class="c">{{ counts.overdue }}</span></a>
+  <a href="/followups?tab=upcoming" class="{{ 'active' if tab == 'upcoming' }}">Upcoming<span class="c">{{ counts.upcoming }}</span></a>
+  <a href="/followups?tab=done" class="{{ 'active' if tab == 'done' }}">Done<span class="c">{{ counts.done }}</span></a>
+</nav>
+{% if not wa.allowed %}<div class="mb">{{ locked("whatsapp") }}</div>{% endif %}
+<div class="card">
+  {% if rows %}
+  {% for f, q in rows %}{% set c = customers.get(q.customer_id) %}{% set b = bucket(f, today) %}{% set link = wa(q, c) %}
+  <div class="fu-card" data-wa-wrap>
+    <div class="row grow fu-main">
+      <span class="avatar">{{ initials(c.name if c else "?") }}</span>
+      <div class="grow">
+        <div class="row"><a href="/quotes/{{ q.id }}"><strong>{{ q.title }}</strong></a><span class="badge st-{{ b }}">{% if b == "overdue" %}Overdue {{ rel_day(f.due_on, today) }}{% elif b == "today" %}Due today{% elif b == "upcoming" %}Due {{ rel_day(f.due_on, today) }}{% else %}Done{% endif %}</span></div>
+        <div class="small muted">{{ c.name if c }}{% if c and c.phone %} · {{ c.phone }}{% endif %} · {{ q.amount_cents|money }} · {{ q.number }}{% if q.sent_on %} · sent {{ rel_day(q.sent_on, today) }}{% endif %}</div>
+        {% if f.note %}<div class="small fu-note">{{ f.note }}</div>{% endif %}
+        {% if f.whatsapp_opened_at and f.status == "pending" %}<div class="tiny muted">WhatsApp opened {{ f.whatsapp_opened_at|date }}. Mark done once you've sent it.</div>{% endif %}
+        <div class="tiny muted" data-wa-note hidden>WhatsApp opened. Once you've sent the message, mark this follow-up as done.</div>
+      </div>
+    </div>
+    {% if access.can_write %}
+    <div class="row fu-actions">
+      {% if f.status == "pending" %}
+        {% if link %}<a class="btn btn-wa btn-sm" href="{{ link }}" target="_blank" rel="noopener" data-wa-record="/followups/{{ f.id }}/whatsapp">{{ icon("whatsapp") }}WhatsApp</a>
+        {% elif c and c.phone and wa.allowed %}<span class="tiny muted">Phone number can't be used for WhatsApp</span>{% endif %}
+        {% if c and c.phone %}<a class="btn btn-secondary btn-sm" href="tel:{{ c.phone }}">{{ icon("phone") }}Call</a>{% endif %}
+        {% if access.has("advanced_reminders") %}
+        <form method="post" action="/followups/{{ f.id }}/reschedule">{{ csrf_input() }}<input type="hidden" name="back" value="/followups?tab={{ tab }}"><input type="hidden" name="when" value="2">{{ submit(icon("clock") ~ "+2 days", "btn-ghost btn-sm") }}</form>
+        {% endif %}
+        <form method="post" action="/followups/{{ f.id }}/done">{{ csrf_input() }}<input type="hidden" name="back" value="/followups?tab={{ tab }}">{{ submit(icon("check") ~ "Mark done", "btn-primary btn-sm") }}</form>
+      {% elif f.status == "done" and q.status in ("sent", "viewed") %}
+        <form method="post" action="/followups/{{ f.id }}/undo">{{ csrf_input() }}<input type="hidden" name="back" value="/followups?tab=done">{{ submit("Undo", "btn-ghost btn-sm") }}</form>
+      {% endif %}
+    </div>{% endif %}
+  </div>
+  {% endfor %}
+  {% else %}
+  <div class="empty"><div class="empty-icon">{{ icon("check") }}</div>
+    <h3>{% if tab == "today" %}Nothing due today{% elif tab == "overdue" %}Nothing overdue{% elif tab == "upcoming" %}No upcoming follow-ups{% else %}No completed follow-ups yet{% endif %}</h3>
+    <p>{% if tab in ("today", "overdue") %}You're on top of things. New reminders appear as quotes wait for an answer.{% elif tab == "upcoming" %}Mark a quote as sent and its reminders show up here.{% else %}Follow-ups you complete are listed here.{% endif %}</p>
+    {% if tab != "done" %}<a class="btn btn-secondary" href="/quotes/new">{{ icon("plus") }}Add a quote</a>{% endif %}</div>
+  {% endif %}
+</div>
+<p class="tiny muted mt">The WhatsApp button opens a chat with the message already written. QuoteChaser never sends messages for you, and only records that you opened the chat.</p>
+{% endblock %}

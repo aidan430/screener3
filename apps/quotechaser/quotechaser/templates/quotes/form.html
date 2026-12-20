@@ -1,0 +1,57 @@
+{% extends "app.html" %}
+{% from "_macros.html" import csrf_input, field, submit with context %}
+{% block title %}{{ "Edit quote" if quote else "New quote" }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="/quotes">Quotes</a>{% if quote %} / <a href="/quotes/{{ quote.id }}">{{ quote.number }}</a>{% endif %}</div>
+<div class="page-head"><div><h1>{{ "Edit quote " ~ quote.number if quote else "New quote" }}</h1>
+  <p>{% if quote %}Update the details or the status.{% else %}Add a quote you've sent (or are about to send).{% endif %}</p></div></div>
+{% if errors._form %}<div class="alert alert-error mb">{{ icon("alert") }}<div>{{ errors._form }} <a href="/billing">See plans</a></div></div>{% endif %}
+{% if errors and not errors._form %}<div class="alert alert-error mb" role="alert">{{ icon("alert") }}<div>Please fix the highlighted fields below.</div></div>{% endif %}
+{% if not quote and quota is not none %}<div class="alert alert-info mb">{{ icon("alert") }}<div>{{ quota }} quote{{ "s" if quota != 1 }} left on your Starter plan this month.</div></div>{% endif %}
+<form method="post" class="stack" novalidate>
+  {{ csrf_input() }}
+  <div class="card card-pad">
+    <fieldset><legend>Customer</legend>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="customer_id">Customer</label>
+          <select class="input{% if errors.customer_id %} has-error{% endif %}" id="customer_id" name="customer_id">
+            <option value="">+ New customer</option>
+            {% for c in customers %}<option value="{{ c.id }}" {{ "selected" if data.customer_id|string == c.id|string }}>{{ c.name }}{% if c.company %} ({{ c.company }}){% endif %}{% if c.phone %} · {{ c.phone }}{% endif %}</option>{% endfor %}
+          </select>
+          {% if errors.customer_id %}<span class="error">{{ errors.customer_id }}</span>{% else %}<span class="hint">Pick someone you've quoted before, or add a new customer below.</span>{% endif %}
+        </div>
+      </div>
+      <div id="new-customer" class="form-grid mt">
+        {{ field("c_name", "Customer name", cust.name, errors.c_name, required=True, attrs='maxlength="120" autocomplete="off"') }}
+        {{ field("c_company", "Company", cust.company, errors.c_company, attrs='maxlength="120"') }}
+        {{ field("c_phone", "Phone (for WhatsApp)", cust.phone, errors.c_phone, type="tel", hint="e.g. 082 123 4567", attrs='maxlength="30" inputmode="tel"') }}
+        {{ field("c_email", "Email", cust.email, errors.c_email, type="email", attrs='maxlength="200"') }}
+      </div>
+    </fieldset>
+  </div>
+  <div class="card card-pad">
+    <fieldset><legend>Quote</legend>
+      <div class="form-grid">
+        {{ field("title", "Quote title", data.title, errors.title, required=True, cls="full", attrs='maxlength="150" placeholder="e.g. Geyser replacement, 150L"') }}
+        {{ field("description", "Description of work", data.description, errors.description, type="textarea", cls="full", attrs='maxlength="5000" placeholder="What the job includes"') }}
+        <div class="field">
+          <label for="amount">Quote amount</label>
+          <div class="input-prefix"><span>R</span><input class="input{% if errors.amount %} has-error{% endif %}" id="amount" name="amount" value="{{ data.amount_raw or '' }}" inputmode="decimal" placeholder="12500.00" required></div>
+          {% if errors.amount %}<span class="error">{{ errors.amount }}</span>{% else %}<span class="hint">Including VAT if you charge it.</span>{% endif %}
+        </div>
+        <div class="field">
+          <label for="status">Status</label>
+          <select class="input" id="status" name="status">
+            {% for st in QUOTE_STATUSES %}<option value="{{ st }}" {{ "selected" if data.status == st }}>{{ STATUS_LABELS[st] }}</option>{% endfor %}
+          </select>
+          {% if errors.status %}<span class="error">{{ errors.status }}</span>{% else %}<span class="hint">Sent and viewed quotes get follow-up reminders.</span>{% endif %}
+        </div>
+        {{ field("created_on", "Date created", data.created_on, errors.created_on, type="date", required=True, attrs='max="' ~ today ~ '"') }}
+        {{ field("expires_on", "Expiry date", data.expires_on, errors.expires_on, type="date", hint="After this date the quote is marked expired.") }}
+      </div>
+    </fieldset>
+  </div>
+  <div class="row">{{ submit("Save quote" if not quote else "Save changes") }}<a class="btn btn-ghost" href="{{ '/quotes/' ~ quote.id if quote else '/quotes' }}">Cancel</a></div>
+</form>
+{% endblock %}
